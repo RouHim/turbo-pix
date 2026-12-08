@@ -30,22 +30,8 @@
 </select>
 
 <style>
-  .sort-select {
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--divider-color);
-    border-radius: var(--radius-md);
-    background: var(--surface-color);
-    color: var(--text-primary);
-    font-size: var(--font-base);
-    font-family: var(--font-body);
-    cursor: pointer;
-  }
-
-  .sort-select:focus {
-    outline: none;
-    border-color: var(--primary-color);
-  }
-
+  /* Base look comes from `.content-actions .sort-select` in app.css; this
+     control only mirrors the album select's responsive behavior. */
   @media (width <= 768px) {
     .sort-select {
       min-height: var(--button-size);

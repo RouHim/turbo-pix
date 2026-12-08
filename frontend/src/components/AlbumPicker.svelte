@@ -1,8 +1,9 @@
 <script>
   import { get } from 'svelte/store';
-  import { t } from '../lib/i18n.js';
+  import { locale, t } from '../lib/i18n.js';
   import { api } from '../lib/api.js';
-  import { addToast, albums, loadAlbums } from '../lib/state.svelte.js';
+  import { sortAlbums } from '../lib/albumSort.js';
+  import { addToast, albums, appState, loadAlbums } from '../lib/state.svelte.js';
   import { handleError } from '../lib/utils.js';
 
   // `openHashes` are photo hash_sha256 strings to add; `onDone` closes the
@@ -15,6 +16,9 @@
   let showNew = $state(false);
   let saving = $state(false);
   let error = $state(null);
+  // Same preference and helper as the albums overview; the store keeps the
+  // server order that the unshift-after-create path assumes.
+  const sortedAlbums = $derived(sortAlbums(albums, appState.albumSort, $locale || 'en'));
 
   $effect(() => {
     dialogEl?.showModal();
@@ -104,7 +108,7 @@
     </p>
   {:else}
     <div class="picker-list">
-      {#each albums as item (item.id)}
+      {#each sortedAlbums as item (item.id)}
         <button
           type="button"
           class="picker-row"
@@ -113,7 +117,7 @@
           data-testid="album-pick-row"
           data-album-id={item.id}
         >
-          <span class="picker-name">{item.name}</span>
+          <span class="picker-name" data-testid="album-pick-name">{item.name}</span>
         </button>
       {/each}
     </div>
@@ -149,7 +153,7 @@
   {/if}
 
   <div class="picker-actions">
-    <button type="button" class="picker-cancel" onclick={close}>
+    <button type="button" class="picker-cancel" onclick={close} data-testid="album-pick-cancel">
       {$t('albums.cancel', { default: 'Cancel' })}
     </button>
   </div>

@@ -18,7 +18,7 @@ export function initI18n(defaultLocale) {
   }
 }
 
-export { _ as t };
+export { _ as t, locale };
 
 /**
  * Map backend error strings to translated messages using the current locale dictionary.

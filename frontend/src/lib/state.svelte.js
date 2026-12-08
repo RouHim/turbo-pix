@@ -1,5 +1,6 @@
 import { api } from './api.js';
 import { browserStorage } from './browserStorage.js';
+import { readAlbumSort, writeAlbumSort } from './albumSortPreference.js';
 import { readSidebarCollapsed, writeSidebarCollapsed } from './sidebarPreference.js';
 import { readTimelineCollapsed, writeTimelineCollapsed } from './timelinePreference.js';
 
@@ -9,6 +10,8 @@ export const appState = $state({
   sidebarCollapsed: readSidebarCollapsed(browserStorage()),
   // Desktop-only fold of the timeline card; presentational, survives remounts.
   timelineCollapsed: readTimelineCollapsed(browserStorage()),
+  // Album-list order on the albums overview and in the album picker.
+  albumSort: readAlbumSort(browserStorage()),
   mobileSearchOpen: false,
   // Current-date hint: the rail caption pauses while it is visible, while the
   // rail bubble and the top loading indicator pause the hint in return.
@@ -39,6 +42,15 @@ export function setSidebarCollapsed(collapsed) {
 export function setTimelineCollapsed(collapsed) {
   appState.timelineCollapsed = collapsed;
   writeTimelineCollapsed(browserStorage(), collapsed);
+}
+
+/**
+ * Applies the album-list order and remembers it. A denied write must not
+ * discard the state the user just chose.
+ */
+export function setAlbumSort(sort) {
+  appState.albumSort = sort;
+  writeAlbumSort(browserStorage(), sort);
 }
 
 export const indexingState = $state({

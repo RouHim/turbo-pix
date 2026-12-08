@@ -24,6 +24,7 @@
   import Header from './components/Header.svelte';
   import Sidebar from './components/Sidebar.svelte';
   import SortControls from './components/SortControls.svelte';
+  import AlbumSortControls from './components/AlbumSortControls.svelte';
   import ToastContainer from './components/ToastContainer.svelte';
   import SelectionBar from './components/SelectionBar.svelte';
   import PhotoGrid from './components/PhotoGrid.svelte';
@@ -226,7 +227,9 @@
         {/if}
       </h2>
       <div class="content-actions">
-        {#if route.view !== 'collages' && route.view !== 'housekeeping' && !(route.view === 'people' && route.person == null && route.query == null) && (route.view !== 'albums' || route.query != null)}
+        {#if route.view === 'albums' && route.album == null && route.query == null}
+          <AlbumSortControls />
+        {:else if route.view !== 'collages' && route.view !== 'housekeeping' && !(route.view === 'people' && route.person == null && route.query == null) && (route.view !== 'albums' || route.query != null)}
           <SortControls />
         {/if}
         {#if route.view !== 'map'}

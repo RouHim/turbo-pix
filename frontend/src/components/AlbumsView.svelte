@@ -4,6 +4,7 @@
   import { getLocale, t, translateError } from '../lib/i18n.js';
   import { formatDate } from '../lib/datetime.js';
   import { api } from '../lib/api.js';
+  import { sortAlbums } from '../lib/albumSort.js';
   import {
     addToast,
     albums,
@@ -25,6 +26,8 @@
   // Album id -> first member's hash, shown as the row cover. Covers resolve
   // lazily after the list so one slow album never blocks the overview.
   let covers = $state({});
+  // Displayed order; the store stays in server order (covers and picker).
+  const sortedAlbums = $derived(sortAlbums(albums, appState.albumSort, getLocale()));
 
   async function loadCovers(ids) {
     const entries = await Promise.all(
@@ -122,7 +125,7 @@
         selectRange(
           selectionState.anchorKey,
           key,
-          albums.map((a) => String(a.id))
+          sortedAlbums.map((a) => String(a.id))
         );
       } else {
         toggleSelected(key);
@@ -136,7 +139,7 @@
   // selection (album ids as strings, mirroring the collages surface);
   // prune keys of albums deleted elsewhere.
   $effect(() => {
-    const ids = albums.map((a) => String(a.id));
+    const ids = sortedAlbums.map((a) => String(a.id));
     selectionState.orderedKeys = ids;
     untrack(() => pruneSelection(ids));
   });
@@ -194,7 +197,7 @@
     </div>
   {:else}
     <div class="album-list">
-      {#each albums as item, index (item.id)}
+      {#each sortedAlbums as item, index (item.id)}
         {@const selected = !!selectionState.selected[String(item.id)]}
         <div class="album-row" style="--index: {index}" data-testid="album-row" class:selected>
           {#if selectionState.active}

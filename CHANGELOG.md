@@ -1,3 +1,14 @@
+# [2.67.0](https://github.com/RouHim/turbo-pix/compare/2.66.21...2.67.0) (2026-12-08)
+
+### Bug Fixes
+
+* **albums:** address review findings on sorting ([1b18f0e](https://github.com/RouHim/turbo-pix/commit/1b18f0e4e2ba9b79d2ba1c0ecbef9a17b8c1539a))
+
+### Features
+
+* **albums:** sort the album overview and picker ([d44de90](https://github.com/RouHim/turbo-pix/commit/d44de90dad6f0a6c16a55b207c1f650685a0c9e5))
+* **selection:** paint-select card ranges with mouse and pen ([967f1ef](https://github.com/RouHim/turbo-pix/commit/967f1efd45e1f113f1b6258513f788e1a64caa40))
+
 ## [2.66.21](https://github.com/RouHim/turbo-pix/compare/2.66.20...2.66.21) (2026-12-08)
 
 ## [2.66.20](https://github.com/RouHim/turbo-pix/compare/2.66.19...2.66.20) (2026-12-06)

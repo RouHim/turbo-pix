@@ -1,17 +1,18 @@
 <script>
   import { t } from '../lib/i18n.js';
+  import { ALBUM_SORT_OPTIONS } from '../lib/albumSort.js';
   import { appState, setAlbumSort } from '../lib/state.svelte.js';
 
-  const options = [
-    { value: 'created_desc', key: 'ui.newest_first', fallback: 'Newest First' },
-    { value: 'created_asc', key: 'ui.oldest_first', fallback: 'Oldest First' },
-    { value: 'name_asc', key: 'ui.name_a_z', fallback: 'Name A-Z' },
-    { value: 'name_desc', key: 'ui.name_z_a', fallback: 'Name Z-A' },
-  ];
+  const labels = {
+    created_desc: { key: 'ui.newest_first', fallback: 'Newest First' },
+    created_asc: { key: 'ui.oldest_first', fallback: 'Oldest First' },
+    name_asc: { key: 'ui.name_a_z', fallback: 'Name A-Z' },
+    name_desc: { key: 'ui.name_z_a', fallback: 'Name Z-A' },
+  };
+  const options = ALBUM_SORT_OPTIONS.map((value) => ({ value, ...labels[value] }));
 </script>
 
 <select
-  id="album-sort-select"
   class="sort-select"
   value={appState.albumSort}
   onchange={(e) => setAlbumSort(e.target.value)}

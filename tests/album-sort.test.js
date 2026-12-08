@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { sortAlbums } from '../frontend/src/lib/albumSort.js';
 import {
   ALBUM_SORT_STORAGE_KEY,
   readAlbumSort,
-  sortAlbums,
   writeAlbumSort,
-} from '../frontend/src/lib/albumSort.js';
+} from '../frontend/src/lib/albumSortPreference.js';
 
 const ids = (albums) => albums.map((album) => album.id);
 
@@ -73,8 +73,10 @@ test('created_asc is the mirror order: oldest first, id asc within a timestamp',
 
 test('name sorting is locale-aware, so umlauts sort near their base letter', () => {
   // Byte order would place "Äpfel" after "Zebra"; the collator must not.
-  assert.deepEqual(ids(sortAlbums(albums, 'name_asc', 'de')), [1, 2, 3]);
-  assert.deepEqual(ids(sortAlbums(albums, 'name_desc', 'de')), [3, 2, 1]);
+  for (const locale of ['de', 'en']) {
+    assert.deepEqual(ids(sortAlbums(albums, 'name_asc', locale)), [1, 2, 3], `locale ${locale}`);
+    assert.deepEqual(ids(sortAlbums(albums, 'name_desc', locale)), [3, 2, 1], `locale ${locale}`);
+  }
 });
 
 test('equal names keep a deterministic id-desc tie-break', () => {

@@ -1,7 +1,7 @@
 <script>
   import { onMount, untrack } from 'svelte';
   import { get } from 'svelte/store';
-  import { getLocale, t, translateError } from '../lib/i18n.js';
+  import { getLocale, locale, t, translateError } from '../lib/i18n.js';
   import { formatDate } from '../lib/datetime.js';
   import { api } from '../lib/api.js';
   import { sortAlbums } from '../lib/albumSort.js';
@@ -27,7 +27,8 @@
   // lazily after the list so one slow album never blocks the overview.
   let covers = $state({});
   // Displayed order; the store stays in server order (covers and picker).
-  const sortedAlbums = $derived(sortAlbums(albums, appState.albumSort, getLocale()));
+  // `$locale` makes a locale switch re-sort without a remount.
+  const sortedAlbums = $derived(sortAlbums(albums, appState.albumSort, $locale || 'en'));
 
   async function loadCovers(ids) {
     const entries = await Promise.all(
@@ -230,7 +231,7 @@
               {/if}
             </span>
             <span class="album-text">
-              <span class="album-name">{item.name}</span>
+              <span class="album-name" data-testid="album-name">{item.name}</span>
               {#if formatUpdated(item.updated_at)}
                 <span class="album-meta">{formatUpdated(item.updated_at)}</span>
               {/if}

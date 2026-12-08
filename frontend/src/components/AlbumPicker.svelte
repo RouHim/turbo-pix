@@ -1,6 +1,6 @@
 <script>
   import { get } from 'svelte/store';
-  import { getLocale, t } from '../lib/i18n.js';
+  import { locale, t } from '../lib/i18n.js';
   import { api } from '../lib/api.js';
   import { sortAlbums } from '../lib/albumSort.js';
   import { addToast, albums, appState, loadAlbums } from '../lib/state.svelte.js';
@@ -18,7 +18,7 @@
   let error = $state(null);
   // Same preference and helper as the albums overview; the store keeps the
   // server order that the unshift-after-create path assumes.
-  const sortedAlbums = $derived(sortAlbums(albums, appState.albumSort, getLocale()));
+  const sortedAlbums = $derived(sortAlbums(albums, appState.albumSort, $locale || 'en'));
 
   $effect(() => {
     dialogEl?.showModal();
@@ -117,7 +117,7 @@
           data-testid="album-pick-row"
           data-album-id={item.id}
         >
-          <span class="picker-name">{item.name}</span>
+          <span class="picker-name" data-testid="album-pick-name">{item.name}</span>
         </button>
       {/each}
     </div>
@@ -153,7 +153,7 @@
   {/if}
 
   <div class="picker-actions">
-    <button type="button" class="picker-cancel" onclick={close}>
+    <button type="button" class="picker-cancel" onclick={close} data-testid="album-pick-cancel">
       {$t('albums.cancel', { default: 'Cancel' })}
     </button>
   </div>

@@ -1,6 +1,6 @@
 import { api } from './api.js';
 import { browserStorage } from './browserStorage.js';
-import { readAlbumSort, writeAlbumSort } from './albumSort.js';
+import { readAlbumSort, writeAlbumSort } from './albumSortPreference.js';
 import { readSidebarCollapsed, writeSidebarCollapsed } from './sidebarPreference.js';
 import { readTimelineCollapsed, writeTimelineCollapsed } from './timelinePreference.js';
 

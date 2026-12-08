@@ -3,6 +3,7 @@
   import { api } from '../lib/api.js';
   import {
     addToast,
+    enterSelectionMode,
     exitSelectionMode,
     loadPeople,
     people,
@@ -328,7 +329,8 @@
   });
 
   function onPersonClick(person, event) {
-    if (!selectionState.active) {
+    // Shift+Click starts a selection even outside selection mode.
+    if (!selectionState.active && !event.shiftKey) {
       openPerson(person);
       return;
     }
@@ -336,11 +338,12 @@
       selectRange(selectionState.anchorKey, personKey(person), selectionState.orderedKeys);
       return;
     }
+    if (!selectionState.active) enterSelectionMode();
     toggleSelected(personKey(person));
   }
 
-  function handleLongPress(person) {
-    return rangeSelection.begin(personKey(person));
+  function handleLongPress(person, source) {
+    return rangeSelection.begin(personKey(person), source);
   }
 
   function handleRangeMove(key) {
@@ -599,7 +602,7 @@
           data-person-id={person.id}
           data-select-key={personKey(person)}
           use:longpress={{
-            onLongPress: () => handleLongPress(person),
+            onLongPress: (source) => handleLongPress(person, source),
             onRangeMove: handleRangeMove,
             onRangeEnd: handleRangeEnd,
           }}

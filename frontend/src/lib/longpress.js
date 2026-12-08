@@ -1,24 +1,31 @@
 /**
- * Svelte action: touch long-press detection for entering selection mode.
+ * Svelte action: selection gestures on card surfaces.
  *
- * Only `pointerType === 'touch'` long-presses trigger (mouse/pen keep their
- * native behaviors). While a long-press is armed the browser's context menu
- * is suppressed (one-shot `contextmenu` listener) and the click that follows
- * the long-press is swallowed (capture-phase click listener) so it cannot
- * also open the viewer or toggle the card twice.
+ * Touch: a long-press (`pointerType === 'touch'`) enters selection mode; when
+ * `onRangeMove` is supplied the same finger can drag across cards afterwards.
+ * While a long-press is armed the browser's context menu is suppressed and the
+ * click that follows is swallowed so it cannot also open the viewer or toggle
+ * the card twice.
  *
- * When `onRangeMove` is supplied, the same finger can drag across cards after
- * the press fires. The pointer is tracked at document level because it leaves
- * the origin card immediately; a nearest scroll container follows the finger
- * near its top/bottom edge so a range larger than one viewport stays
- * selectable. Every card exposes `data-select-key`, which is the surface's
- * stable key (`hash_sha256` for photos, a collage id as a string otherwise).
+ * Mouse/pen: pressing the primary button and dragging past `threshold` starts
+ * the same range drag ("paint" selection). Below the threshold the gesture
+ * stays a normal click. The click after a paint is swallowed too, and native
+ * image drag plus text selection are suppressed for the gesture.
+ *
+ * The pointer is tracked at document level because it leaves the origin card
+ * immediately; a nearest scroll container follows the pointer near its
+ * top/bottom edge so a range larger than one viewport stays selectable. Every
+ * card exposes `data-select-key`, which is the surface's stable key
+ * (`hash_sha256` for photos, a collage/person id as a string otherwise).
+ * `onLongPress(source)` receives 'touch' | 'mouse' | 'pen'.
  */
 
 const RANGE_EDGE_PX = 48;
 const RANGE_SCROLL_PX = 8;
 const RANGE_CLICK_GUARD_MS = 1000;
 const RANGE_RELEASE_GUARD_MS = 350;
+// Card controls own their press; starting a paint there would fight the button.
+const PAINT_IGNORE_SELECTOR = '.card-action-btn, .person-action, a, input, select, textarea';
 
 export function longpress(node, options) {
   let onLongPress = options?.onLongPress;
@@ -31,6 +38,10 @@ export function longpress(node, options) {
   let startX = 0;
   let startY = 0;
   let suppressClick = false;
+
+  // Mouse/pen paint: pending until the pointer passes the threshold.
+  let paintPending = false;
+  let paintPointerId = null;
 
   let rangeActive = false;
   let rangePointer = null;
@@ -79,6 +90,9 @@ export function longpress(node, options) {
         if (performance.now() >= clickGuardUntil) return;
         event.preventDefault();
         event.stopPropagation();
+        // One-shot: only the click the gesture itself synthesizes may be
+        // swallowed; the next deliberate click must go through.
+        disarmGlobalClickGuard();
       };
       window.addEventListener('click', clickGuardHandler, true);
     }
@@ -224,27 +238,105 @@ export function longpress(node, options) {
     }
   }
 
-  function onPointerDown(e) {
-    if (e.pointerType !== 'touch') return;
-    // A new gesture always clears a stale suppression flag from a previous
-    // long-press whose click never arrived (finger released outside).
-    suppressClick = false;
-    disarm();
+  /**
+   * Suppresses the browser's native drag ghost and text selection for the
+   * whole press, not just after the threshold: both are decided during the
+   * first movement that also crosses it.
+   */
+  function preventDefault(e) {
+    e.preventDefault();
+  }
+
+  function clearPaintPending() {
+    paintPending = false;
+    if (paintPointerId != null && node.hasPointerCapture?.(paintPointerId)) {
+      node.releasePointerCapture(paintPointerId);
+    }
+    paintPointerId = null;
+    window.removeEventListener('pointermove', onPaintPointerMove);
+    window.removeEventListener('pointerup', onPaintPointerUp, true);
+    window.removeEventListener('pointercancel', onPaintPointerCancel, true);
+    window.removeEventListener('selectstart', preventDefault, true);
+    window.removeEventListener('dragstart', preventDefault, true);
+  }
+
+  function beginPaint(e) {
+    paintPending = true;
+    paintPointerId = e.pointerId;
     startX = e.clientX;
     startY = e.clientY;
-    timer = setTimeout(() => {
-      timer = null;
-      suppressClick = true;
-      node.addEventListener('contextmenu', suppressContextMenu);
-      node.__longpressContextMenuBound = true;
-      const started = onLongPress?.();
-      // A press while selection is already active starts no range; leaving the
-      // document listeners off keeps the grid scrollable under the finger.
-      if (started !== false && onRangeMove) startRangeDrag();
-    }, delay);
+    window.addEventListener('pointermove', onPaintPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPaintPointerUp, true);
+    window.addEventListener('pointercancel', onPaintPointerCancel, true);
+    window.addEventListener('selectstart', preventDefault, true);
+    window.addEventListener('dragstart', preventDefault, true);
+  }
+
+  function onPaintPointerMove(e) {
+    if (!paintPending || e.pointerId !== paintPointerId) return;
+    if (Math.hypot(e.clientX - startX, e.clientY - startY) <= threshold) return;
+
+    paintPending = false;
+    suppressClick = true;
+    const started = onLongPress?.(e.pointerType === 'pen' ? 'pen' : 'mouse');
+    if (started === false) {
+      suppressClick = false;
+      return;
+    }
+    if (!onRangeMove) return;
+
+    // Capture only a real paint: an ordinary click must keep its original
+    // target, or inner click handlers (collage/person cards) would miss it.
+    // For the paint it keeps the release inside the gesture even when the
+    // pointer leaves the window.
+    try {
+      node.setPointerCapture?.(e.pointerId);
+    } catch {
+      // Capture is best-effort; the window listeners still cleanup.
+    }
+    startRangeDrag();
+    updateRangeAt(e.clientX, e.clientY);
+    updateScrollDirection();
+  }
+
+  function onPaintPointerUp() {
+    clearPaintPending();
+  }
+
+  function onPaintPointerCancel() {
+    clearPaintPending();
+  }
+
+  function onPointerDown(e) {
+    if (e.pointerType === 'touch') {
+      // A new gesture always clears a stale suppression flag from a previous
+      // long-press whose click never arrived (finger released outside).
+      suppressClick = false;
+      disarm();
+      startX = e.clientX;
+      startY = e.clientY;
+      timer = setTimeout(() => {
+        timer = null;
+        suppressClick = true;
+        node.addEventListener('contextmenu', suppressContextMenu);
+        node.__longpressContextMenuBound = true;
+        const started = onLongPress?.('touch');
+        // A press while selection is already active starts no range; leaving
+        // the document listeners off keeps the grid scrollable under the finger.
+        if (started !== false && onRangeMove) startRangeDrag();
+      }, delay);
+      return;
+    }
+
+    if (e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+    if (e.button !== 0 || rangeActive) return;
+    if (e.target?.closest?.(PAINT_IGNORE_SELECTOR)) return;
+    suppressClick = false;
+    beginPaint(e);
   }
 
   function onPointerMove(e) {
+    if (e.pointerType !== 'touch') return;
     // Only a pending (not yet fired) press is a scroll gesture candidate;
     // once armed, small finger jitter must not cancel the long-press.
     if (timer === null) return;
@@ -290,6 +382,7 @@ export function longpress(node, options) {
     },
     destroy() {
       disarm();
+      clearPaintPending();
       disarmGlobalClickGuard();
       suppressClick = false;
       node.removeEventListener('pointerdown', onPointerDown);

@@ -57,16 +57,17 @@
   let favoritePending = false;
 
   function handleCardClick(e) {
-    if (selectionMode) {
+    if (e.target.closest('.card-action-btn')) return;
+    // Shift+Click starts a selection even outside selection mode: the first
+    // one enters the mode and anchors, later ones extend the range.
+    if (selectionMode || e.shiftKey) {
       onSelect?.(photo, e);
       return;
     }
-    if (!e.target.closest('.card-action-btn')) {
-      if (onOpen) {
-        onOpen(photo);
-      } else {
-        window.dispatchEvent(new CustomEvent('openViewer', { detail: { photo } }));
-      }
+    if (onOpen) {
+      onOpen(photo);
+    } else {
+      window.dispatchEvent(new CustomEvent('openViewer', { detail: { photo } }));
     }
   }
 
@@ -148,7 +149,7 @@
   data-photo-id={photo?.hash_sha256}
   data-select-key={photo?.hash_sha256}
   class:selected
-  use:longpress={{ onLongPress: () => onLongPress?.(photo), onRangeMove, onRangeEnd }}
+  use:longpress={{ onLongPress: (source) => onLongPress?.(photo, source), onRangeMove, onRangeEnd }}
   onclick={handleCardClick}
 >
   {#if selectionMode}

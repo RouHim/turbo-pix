@@ -22,6 +22,8 @@ const scrollMainContentToBottom = async (page) => {
   });
 };
 
+const centerOf = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+
 test.describe('Batch select + actions', () => {
   test.beforeEach(async ({ page }) => {
     TestHelpers.setupConsoleMonitoring(page);
@@ -104,6 +106,78 @@ test.describe('Batch select + actions', () => {
     await page.click('[data-action="select-mode"]');
     await expect(page.locator(selectionBar)).toContainText('0 selected');
     await page.click('[data-action="batch-exit"]');
+  });
+
+  test('shift-click starts a selection outside selection mode', async ({ page }) => {
+    // GIVEN: normal browsing with no selection bar
+    await expect(page.locator(selectionBar)).toHaveCount(0);
+    const cards = await TestHelpers.getPhotoCards(page);
+    expect(cards.length).toBeGreaterThanOrEqual(3);
+
+    // WHEN: the first Shift+Click lands without pressing the header button
+    await cards[0].click({ modifiers: ['Shift'] });
+
+    // THEN: selection mode is active and the card is the anchor
+    await expect(page.locator(selectionBar)).toBeVisible();
+    await expect(page.locator(selectionBar)).toContainText('1 selected');
+
+    // WHEN: a second Shift+Click lands two cards further
+    await cards[2].click({ modifiers: ['Shift'] });
+
+    // THEN: the range from the anchor is selected
+    await expect(page.locator(selectionBar)).toContainText('3 selected');
+
+    // AND: exiting restores browsing
+    await page.click('[data-action="batch-exit"]');
+    await expect(page.locator(selectionBar)).toHaveCount(0);
+  });
+
+  test('mouse drag paints a consecutive range without opening the viewer', async ({ page }) => {
+    const cards = await TestHelpers.getPhotoCards(page);
+    expect(cards.length).toBeGreaterThanOrEqual(3);
+    const start = centerOf(await cards[0].boundingBox());
+    const end = centerOf(await cards[2].boundingBox());
+
+    // WHEN: the user presses the first card and drags over the next two
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x, end.y, { steps: 10 });
+    await page.mouse.up();
+
+    // THEN: exactly the linear range is selected and the viewer stayed closed
+    await expect(page.locator(selectionBar)).toBeVisible();
+    await expect(page.locator(selectionBar)).toContainText('3 selected');
+    await expect(page.locator(`${TestHelpers.selectors.viewer}.active`)).toHaveCount(0);
+
+    await page.click('[data-action="batch-exit"]');
+    await expect(page.locator(selectionBar)).toHaveCount(0);
+  });
+
+  test('mouse drag adds to the selection and shrinks on the way back', async ({ page }) => {
+    const cards = await TestHelpers.getPhotoCards(page);
+    expect(cards.length).toBeGreaterThanOrEqual(3);
+
+    // GIVEN: one card selected via Shift+Click
+    await cards[0].click({ modifiers: ['Shift'] });
+    await expect(page.locator(selectionBar)).toContainText('1 selected');
+
+    const dragStart = centerOf(await cards[1].boundingBox());
+    const far = centerOf(await cards[2].boundingBox());
+
+    // WHEN: the drag extends to the third card and returns to the second
+    await page.mouse.move(dragStart.x, dragStart.y);
+    await page.mouse.down();
+    await page.mouse.move(far.x, far.y, { steps: 8 });
+    await page.mouse.move(dragStart.x, dragStart.y, { steps: 8 });
+    await page.mouse.up();
+
+    // THEN: the pre-drag card plus the shorter range remain. Replace semantics
+    // would leave 1; a missing shrink would leave 3.
+    await expect(page.locator(selectionBar)).toContainText('2 selected');
+    await expect(page.locator(`${TestHelpers.selectors.viewer}.active`)).toHaveCount(0);
+
+    await page.click('[data-action="batch-exit"]');
+    await expect(page.locator(selectionBar)).toHaveCount(0);
   });
 
   test('batch favorite and unfavorite', async ({ page }) => {

@@ -10,6 +10,7 @@
     selectionState,
     toggleSelected,
     selectRange,
+    enterSelectionMode,
     pruneSelection,
   } from '../lib/state.svelte.js';
   import { handleError } from '../lib/utils.js';
@@ -199,15 +200,16 @@
         key,
         candidates.map((c) => c.photo.hash_sha256)
       );
-    } else {
-      toggleSelected(key);
+      return;
     }
+    if (!selectionState.active) enterSelectionMode();
+    toggleSelected(key);
   }
 
   const rangeSelection = createCardRangeSelection();
 
-  function handleLongPress(photo) {
-    return rangeSelection.begin(photo.hash_sha256);
+  function handleLongPress(photo, source) {
+    return rangeSelection.begin(photo.hash_sha256, source);
   }
 
   function handleRangeMove(key) {

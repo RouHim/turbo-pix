@@ -28,3 +28,17 @@ export function withRange(orderedKeys, anchorKey, targetKey) {
   for (const key of keys) next[key] = true;
   return next;
 }
+
+/**
+ * Adds the range to an existing selection instead of replacing it. The base
+ * snapshot is copied, so recomputing on every move lets a backwards drag shrink
+ * the range without dropping keys selected before the drag started.
+ */
+export function mergeRange(orderedKeys, base, anchorKey, targetKey) {
+  const keys = rangeKeys(orderedKeys, anchorKey, targetKey);
+  if (!keys) return null;
+
+  const next = { ...base };
+  for (const key of keys) next[key] = true;
+  return next;
+}

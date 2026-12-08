@@ -7,6 +7,7 @@
     selectionState,
     toggleSelected,
     selectRange,
+    enterSelectionMode,
     pruneSelection,
   } from '../lib/state.svelte.js';
   import { route } from '../lib/router.svelte.js';
@@ -382,15 +383,18 @@
         photo.hash_sha256,
         photoGridState.photos.map((p) => p.hash_sha256)
       );
-    } else {
-      toggleSelected(photo.hash_sha256);
+      return;
     }
+    // Shift+Click in normal mode starts the selection here; a plain click in
+    // selection mode toggles.
+    if (!selectionState.active) enterSelectionMode();
+    toggleSelected(photo.hash_sha256);
   }
 
   const rangeSelection = createCardRangeSelection();
 
-  function handleLongPress(photo) {
-    return rangeSelection.begin(photo.hash_sha256);
+  function handleLongPress(photo, source) {
+    return rangeSelection.begin(photo.hash_sha256, source);
   }
 
   function handleRangeMove(key) {

@@ -15,7 +15,7 @@
     selected = false,
     selectionMode = false,
     onSelect = null,
-    onLongPress = null,
+    onGestureStart = null,
     onRangeMove = null,
     onRangeEnd = null,
   } = $props();
@@ -43,11 +43,12 @@
   }
 
   function handleCardClick(e) {
-    if (selectionMode) {
+    if (e.target.closest('.card-action-btn')) return;
+    // Shift+Click starts a selection even outside selection mode.
+    if (selectionMode || e.shiftKey) {
       onSelect?.(photo, e);
       return;
     }
-    if (e.target.closest('.card-action-btn')) return;
     onOpen(photo);
   }
 </script>
@@ -59,7 +60,11 @@
   role="button"
   tabindex="0"
   class:selected
-  use:longpress={{ onLongPress: () => onLongPress?.(photo), onRangeMove, onRangeEnd }}
+  use:longpress={{
+    onGestureStart: (source) => onGestureStart?.(photo, source),
+    onRangeMove,
+    onRangeEnd,
+  }}
   onclick={handleCardClick}
   onkeydown={(e) => {
     if (e.key === 'Enter' || e.key === ' ') {

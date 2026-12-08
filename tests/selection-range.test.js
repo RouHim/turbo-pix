@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { rangeKeys, withRange } from '../frontend/src/lib/selectionRange.js';
+import { mergeRange, rangeKeys, withRange } from '../frontend/src/lib/selectionRange.js';
 
 const KEYS = ['a', 'b', 'c', 'd', 'e'];
 
@@ -43,4 +43,27 @@ test('GIVEN a range that moves back WHEN applying it THEN the earlier tail is re
 
 test('GIVEN an unknown target WHEN applying a range THEN no selection is produced', () => {
   assert.equal(withRange(KEYS, 'b', 'missing'), null);
+});
+
+test('GIVEN a pre-existing selection WHEN merging a range THEN the pre-drag keys survive', () => {
+  const base = { a: true, e: true };
+  assert.deepEqual(mergeRange(KEYS, base, 'b', 'c'), { a: true, b: true, c: true, e: true });
+});
+
+test('GIVEN an extended drag WHEN it moves back THEN only the base and the shorter range remain', () => {
+  const base = { a: true };
+  const forward = mergeRange(KEYS, base, 'c', 'e');
+  const back = mergeRange(KEYS, base, 'c', 'd');
+  assert.deepEqual(forward, { a: true, c: true, d: true, e: true });
+  assert.deepEqual(back, { a: true, c: true, d: true });
+});
+
+test('GIVEN a merge WHEN computing the next selection THEN the base is not mutated', () => {
+  const base = { a: true };
+  mergeRange(KEYS, base, 'b', 'd');
+  assert.deepEqual(base, { a: true });
+});
+
+test('GIVEN an unknown target WHEN merging a range THEN no selection is produced', () => {
+  assert.equal(mergeRange(KEYS, { a: true }, 'b', 'missing'), null);
 });

@@ -17,7 +17,7 @@
  * top/bottom edge so a range larger than one viewport stays selectable. Every
  * card exposes `data-select-key`, which is the surface's stable key
  * (`hash_sha256` for photos, a collage/person id as a string otherwise).
- * `onLongPress(source)` receives 'touch' | 'mouse' | 'pen'.
+ * `onGestureStart(source)` receives 'touch' | 'mouse' | 'pen'.
  */
 
 const RANGE_EDGE_PX = 48;
@@ -28,7 +28,7 @@ const RANGE_RELEASE_GUARD_MS = 350;
 const PAINT_IGNORE_SELECTOR = '.card-action-btn, .person-action, a, input, select, textarea';
 
 export function longpress(node, options) {
-  let onLongPress = options?.onLongPress;
+  let onGestureStart = options?.onGestureStart;
   let onRangeMove = options?.onRangeMove;
   let onRangeEnd = options?.onRangeEnd;
   let delay = options?.delay ?? 500;
@@ -254,8 +254,8 @@ export function longpress(node, options) {
     }
     paintPointerId = null;
     window.removeEventListener('pointermove', onPaintPointerMove);
-    window.removeEventListener('pointerup', onPaintPointerUp, true);
-    window.removeEventListener('pointercancel', onPaintPointerCancel, true);
+    window.removeEventListener('pointerup', clearPaintPending, true);
+    window.removeEventListener('pointercancel', clearPaintPending, true);
     window.removeEventListener('selectstart', preventDefault, true);
     window.removeEventListener('dragstart', preventDefault, true);
   }
@@ -266,8 +266,8 @@ export function longpress(node, options) {
     startX = e.clientX;
     startY = e.clientY;
     window.addEventListener('pointermove', onPaintPointerMove, { passive: true });
-    window.addEventListener('pointerup', onPaintPointerUp, true);
-    window.addEventListener('pointercancel', onPaintPointerCancel, true);
+    window.addEventListener('pointerup', clearPaintPending, true);
+    window.addEventListener('pointercancel', clearPaintPending, true);
     window.addEventListener('selectstart', preventDefault, true);
     window.addEventListener('dragstart', preventDefault, true);
   }
@@ -278,7 +278,7 @@ export function longpress(node, options) {
 
     paintPending = false;
     suppressClick = true;
-    const started = onLongPress?.(e.pointerType === 'pen' ? 'pen' : 'mouse');
+    const started = onGestureStart?.(e.pointerType === 'pen' ? 'pen' : 'mouse');
     if (started === false) {
       suppressClick = false;
       return;
@@ -295,16 +295,12 @@ export function longpress(node, options) {
       // Capture is best-effort; the window listeners still cleanup.
     }
     startRangeDrag();
+    // The drag's first movement is the current position, not the press point;
+    // seeding the edge scroll from the press would scroll the wrong way when
+    // the press started next to an edge.
+    rangePointer = { x: e.clientX, y: e.clientY };
     updateRangeAt(e.clientX, e.clientY);
     updateScrollDirection();
-  }
-
-  function onPaintPointerUp() {
-    clearPaintPending();
-  }
-
-  function onPaintPointerCancel() {
-    clearPaintPending();
   }
 
   function onPointerDown(e) {
@@ -320,7 +316,7 @@ export function longpress(node, options) {
         suppressClick = true;
         node.addEventListener('contextmenu', suppressContextMenu);
         node.__longpressContextMenuBound = true;
-        const started = onLongPress?.('touch');
+        const started = onGestureStart?.('touch');
         // A press while selection is already active starts no range; leaving
         // the document listeners off keeps the grid scrollable under the finger.
         if (started !== false && onRangeMove) startRangeDrag();
@@ -374,7 +370,7 @@ export function longpress(node, options) {
 
   return {
     update(newOptions) {
-      onLongPress = newOptions?.onLongPress;
+      onGestureStart = newOptions?.onGestureStart;
       onRangeMove = newOptions?.onRangeMove;
       onRangeEnd = newOptions?.onRangeEnd;
       delay = newOptions?.delay ?? 500;

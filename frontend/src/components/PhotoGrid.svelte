@@ -5,9 +5,6 @@
     indexingState,
     addToast,
     selectionState,
-    toggleSelected,
-    selectRange,
-    enterSelectionMode,
     pruneSelection,
   } from '../lib/state.svelte.js';
   import { route } from '../lib/router.svelte.js';
@@ -18,7 +15,7 @@
   import { APP_CONSTANTS } from '../lib/constants.js';
   import { isPrefixQuery } from '../lib/query.js';
   import { routeToPhotoQuery } from '../lib/photoQuery.js';
-  import { createCardRangeSelection } from '../lib/selectionRangeController.js';
+  import { createCardRangeSelection, selectCard } from '../lib/selectionRangeController.js';
   import PhotoCard from './PhotoCard.svelte';
   import DateScrubber from './DateScrubber.svelte';
 
@@ -377,23 +374,16 @@
   // ===========================================================================
 
   function handleSelect(photo, event) {
-    if (event.shiftKey && selectionState.anchorKey != null) {
-      selectRange(
-        selectionState.anchorKey,
-        photo.hash_sha256,
-        photoGridState.photos.map((p) => p.hash_sha256)
-      );
-      return;
-    }
-    // Shift+Click in normal mode starts the selection here; a plain click in
-    // selection mode toggles.
-    if (!selectionState.active) enterSelectionMode();
-    toggleSelected(photo.hash_sha256);
+    selectCard(
+      photo.hash_sha256,
+      photoGridState.photos.map((p) => p.hash_sha256),
+      event.shiftKey
+    );
   }
 
   const rangeSelection = createCardRangeSelection();
 
-  function handleLongPress(photo, source) {
+  function handleGestureStart(photo, source) {
     return rangeSelection.begin(photo.hash_sha256, source);
   }
 
@@ -649,7 +639,7 @@
         selectionMode={selectionState.active}
         selected={!!selectionState.selected[photo.hash_sha256]}
         onSelect={handleSelect}
-        onLongPress={handleLongPress}
+        onGestureStart={handleGestureStart}
         onRangeMove={handleRangeMove}
         onRangeEnd={handleRangeEnd}
       />

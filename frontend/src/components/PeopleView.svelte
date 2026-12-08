@@ -3,20 +3,17 @@
   import { api } from '../lib/api.js';
   import {
     addToast,
-    enterSelectionMode,
     exitSelectionMode,
     loadPeople,
     people,
     peopleMerge,
     pruneSelection,
-    selectRange,
     selectionState,
-    toggleSelected,
   } from '../lib/state.svelte.js';
   import { pushState, route } from '../lib/router.svelte.js';
   import { t } from '../lib/i18n.js';
   import { longpress } from '../lib/longpress.js';
-  import { createCardRangeSelection } from '../lib/selectionRangeController.js';
+  import { createCardRangeSelection, selectCard } from '../lib/selectionRangeController.js';
   import { canMergeSelection, mergeNamePrefill } from '../lib/peopleMerge.js';
   import Icon from './Icon.svelte';
 
@@ -334,15 +331,10 @@
       openPerson(person);
       return;
     }
-    if (event.shiftKey && selectionState.anchorKey != null) {
-      selectRange(selectionState.anchorKey, personKey(person), selectionState.orderedKeys);
-      return;
-    }
-    if (!selectionState.active) enterSelectionMode();
-    toggleSelected(personKey(person));
+    selectCard(personKey(person), selectionState.orderedKeys, event.shiftKey);
   }
 
-  function handleLongPress(person, source) {
+  function handleGestureStart(person, source) {
     return rangeSelection.begin(personKey(person), source);
   }
 
@@ -602,7 +594,7 @@
           data-person-id={person.id}
           data-select-key={personKey(person)}
           use:longpress={{
-            onLongPress: (source) => handleLongPress(person, source),
+            onGestureStart: (source) => handleGestureStart(person, source),
             onRangeMove: handleRangeMove,
             onRangeEnd: handleRangeEnd,
           }}

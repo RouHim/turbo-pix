@@ -4,17 +4,9 @@
   import { askConfirm } from '../lib/confirmDialog.svelte.js';
   import { api } from '../lib/api.js';
   import { logger } from '../lib/logger.js';
-  import {
-    addToast,
-    indexingState,
-    selectionState,
-    toggleSelected,
-    selectRange,
-    enterSelectionMode,
-    pruneSelection,
-  } from '../lib/state.svelte.js';
+  import { addToast, indexingState, selectionState, pruneSelection } from '../lib/state.svelte.js';
   import { handleError } from '../lib/utils.js';
-  import { createCardRangeSelection } from '../lib/selectionRangeController.js';
+  import { createCardRangeSelection, selectCard } from '../lib/selectionRangeController.js';
   import HousekeepingCard from './HousekeepingCard.svelte';
   import Icon from './Icon.svelte';
 
@@ -193,22 +185,16 @@
   // HousekeepingCard passes the enriched photo (hash on the photo itself),
   // not the raw candidate wrapper.
   function handleSelect(photo, event) {
-    const key = photo.hash_sha256;
-    if (event.shiftKey && selectionState.anchorKey != null) {
-      selectRange(
-        selectionState.anchorKey,
-        key,
-        candidates.map((c) => c.photo.hash_sha256)
-      );
-      return;
-    }
-    if (!selectionState.active) enterSelectionMode();
-    toggleSelected(key);
+    selectCard(
+      photo.hash_sha256,
+      candidates.map((c) => c.photo.hash_sha256),
+      event.shiftKey
+    );
   }
 
   const rangeSelection = createCardRangeSelection();
 
-  function handleLongPress(photo, source) {
+  function handleGestureStart(photo, source) {
     return rangeSelection.begin(photo.hash_sha256, source);
   }
 
@@ -283,7 +269,7 @@
           selectionMode={selectionState.active}
           selected={!!selectionState.selected[photo.hash_sha256]}
           onSelect={handleSelect}
-          onLongPress={handleLongPress}
+          onGestureStart={handleGestureStart}
           onRangeMove={handleRangeMove}
           onRangeEnd={handleRangeEnd}
         />

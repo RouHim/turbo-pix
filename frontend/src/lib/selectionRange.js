@@ -14,22 +14,6 @@ export function rangeKeys(orderedKeys, anchorKey, targetKey) {
 }
 
 /**
- * Replaces the live selection with the current range. Recomputing from the
- * anchor on every move is what lets a backwards drag shrink the range instead
- * of leaving a trail of previously hovered cards selected. The range gesture
- * only starts while selection is inactive, so there is no earlier selection to
- * preserve.
- */
-export function withRange(orderedKeys, anchorKey, targetKey) {
-  const keys = rangeKeys(orderedKeys, anchorKey, targetKey);
-  if (!keys) return null;
-
-  const next = {};
-  for (const key of keys) next[key] = true;
-  return next;
-}
-
-/**
  * Adds the range to an existing selection instead of replacing it. The base
  * snapshot is copied, so recomputing on every move lets a backwards drag shrink
  * the range without dropping keys selected before the drag started.
@@ -41,4 +25,15 @@ export function mergeRange(orderedKeys, base, anchorKey, targetKey) {
   const next = { ...base };
   for (const key of keys) next[key] = true;
   return next;
+}
+
+/**
+ * Replaces the live selection with the current range. Recomputing from the
+ * anchor on every move is what lets a backwards drag shrink the range instead
+ * of leaving a trail of previously hovered cards selected. Touch long-press
+ * only starts while selection is inactive, so there is no earlier selection to
+ * preserve.
+ */
+export function withRange(orderedKeys, anchorKey, targetKey) {
+  return mergeRange(orderedKeys, {}, anchorKey, targetKey);
 }

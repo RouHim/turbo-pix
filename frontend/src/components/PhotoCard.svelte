@@ -15,7 +15,7 @@
     selected = false,
     selectionMode = false,
     onSelect = null,
-    onLongPress = null,
+    onGestureStart = null,
     onRangeMove = null,
     onRangeEnd = null,
   } = $props();
@@ -149,7 +149,11 @@
   data-photo-id={photo?.hash_sha256}
   data-select-key={photo?.hash_sha256}
   class:selected
-  use:longpress={{ onLongPress: (source) => onLongPress?.(photo, source), onRangeMove, onRangeEnd }}
+  use:longpress={{
+    onGestureStart: (source) => onGestureStart?.(photo, source),
+    onRangeMove,
+    onRangeEnd,
+  }}
   onclick={handleCardClick}
 >
   {#if selectionMode}

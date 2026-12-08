@@ -49,7 +49,10 @@ long-press + drag stays exactly as it is.
 - No drag starts on card action controls (`.card-action-btn`, `.person-action`),
   links, or form fields.
 - Native image drag and text selection are suppressed for the gesture.
-- The click following a paint drag is swallowed so the viewer cannot open.
+- The click following a paint drag is swallowed so the viewer cannot open; only
+  that one click — the next deliberate click passes (one-shot guard).
+- Pointer capture is taken only once a paint actually starts, so ordinary clicks
+  keep their original target on cards whose click handler is an inner element.
 - A viewer or dialog over the grid blocks the gesture naturally (cards are not
   hit-testable).
 

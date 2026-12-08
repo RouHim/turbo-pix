@@ -15,7 +15,7 @@
     selected = false,
     selectionMode = false,
     onSelect = null,
-    onLongPress = null,
+    onGestureStart = null,
     onRangeMove = null,
     onRangeEnd = null,
   } = $props();
@@ -60,7 +60,11 @@
   role="button"
   tabindex="0"
   class:selected
-  use:longpress={{ onLongPress: (source) => onLongPress?.(photo, source), onRangeMove, onRangeEnd }}
+  use:longpress={{
+    onGestureStart: (source) => onGestureStart?.(photo, source),
+    onRangeMove,
+    onRangeEnd,
+  }}
   onclick={handleCardClick}
   onkeydown={(e) => {
     if (e.key === 'Enter' || e.key === ' ') {

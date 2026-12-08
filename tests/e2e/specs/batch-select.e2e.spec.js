@@ -24,6 +24,11 @@ const scrollMainContentToBottom = async (page) => {
 
 const centerOf = (box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 
+const selectedKeys = (page) =>
+  page
+    .locator('.photo-card.selected')
+    .evaluateAll((cards) => cards.map((card) => card.getAttribute('data-select-key')));
+
 test.describe('Batch select + actions', () => {
   test.beforeEach(async ({ page }) => {
     TestHelpers.setupConsoleMonitoring(page);
@@ -113,6 +118,9 @@ test.describe('Batch select + actions', () => {
     await expect(page.locator(selectionBar)).toHaveCount(0);
     const cards = await TestHelpers.getPhotoCards(page);
     expect(cards.length).toBeGreaterThanOrEqual(3);
+    const keys = await Promise.all(
+      cards.slice(0, 3).map((card) => card.getAttribute('data-select-key'))
+    );
 
     // WHEN: the first Shift+Click lands without pressing the header button
     await cards[0].click({ modifiers: ['Shift'] });
@@ -120,12 +128,14 @@ test.describe('Batch select + actions', () => {
     // THEN: selection mode is active and the card is the anchor
     await expect(page.locator(selectionBar)).toBeVisible();
     await expect(page.locator(selectionBar)).toContainText('1 selected');
+    expect(await selectedKeys(page)).toEqual([keys[0]]);
 
     // WHEN: a second Shift+Click lands two cards further
     await cards[2].click({ modifiers: ['Shift'] });
 
     // THEN: the range from the anchor is selected
     await expect(page.locator(selectionBar)).toContainText('3 selected');
+    expect(await selectedKeys(page)).toEqual(keys);
 
     // AND: exiting restores browsing
     await page.click('[data-action="batch-exit"]');
@@ -133,8 +143,12 @@ test.describe('Batch select + actions', () => {
   });
 
   test('mouse drag paints a consecutive range without opening the viewer', async ({ page }) => {
+    // GIVEN: normal browsing with three consecutive cards
     const cards = await TestHelpers.getPhotoCards(page);
     expect(cards.length).toBeGreaterThanOrEqual(3);
+    const keys = await Promise.all(
+      cards.slice(0, 3).map((card) => card.getAttribute('data-select-key'))
+    );
     const start = centerOf(await cards[0].boundingBox());
     const end = centerOf(await cards[2].boundingBox());
 
@@ -147,15 +161,37 @@ test.describe('Batch select + actions', () => {
     // THEN: exactly the linear range is selected and the viewer stayed closed
     await expect(page.locator(selectionBar)).toBeVisible();
     await expect(page.locator(selectionBar)).toContainText('3 selected');
+    expect(await selectedKeys(page)).toEqual(keys);
     await expect(page.locator(`${TestHelpers.selectors.viewer}.active`)).toHaveCount(0);
 
     await page.click('[data-action="batch-exit"]');
     await expect(page.locator(selectionBar)).toHaveCount(0);
   });
 
+  test('a press below the paint threshold stays a click and opens the viewer', async ({ page }) => {
+    // GIVEN: normal browsing
+    const cards = await TestHelpers.getPhotoCards(page);
+    expect(cards.length).toBeGreaterThan(0);
+    const start = centerOf(await cards[0].boundingBox());
+
+    // WHEN: the pointer moves less than the 10 px paint threshold before release
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 4, start.y + 4);
+    await page.mouse.up();
+
+    // THEN: it is an ordinary click: the viewer opens and no selection starts
+    await expect(page.locator(`${TestHelpers.selectors.viewer}.active`)).toHaveCount(1);
+    await expect(page.locator(selectionBar)).toHaveCount(0);
+    await TestHelpers.closeViewer(page);
+  });
+
   test('mouse drag adds to the selection and shrinks on the way back', async ({ page }) => {
     const cards = await TestHelpers.getPhotoCards(page);
     expect(cards.length).toBeGreaterThanOrEqual(3);
+    const keys = await Promise.all(
+      cards.slice(0, 3).map((card) => card.getAttribute('data-select-key'))
+    );
 
     // GIVEN: one card selected via Shift+Click
     await cards[0].click({ modifiers: ['Shift'] });
@@ -174,6 +210,7 @@ test.describe('Batch select + actions', () => {
     // THEN: the pre-drag card plus the shorter range remain. Replace semantics
     // would leave 1; a missing shrink would leave 3.
     await expect(page.locator(selectionBar)).toContainText('2 selected');
+    expect(await selectedKeys(page)).toEqual([keys[0], keys[1]]);
     await expect(page.locator(`${TestHelpers.selectors.viewer}.active`)).toHaveCount(0);
 
     await page.click('[data-action="batch-exit"]');

@@ -5,17 +5,10 @@
   import { askConfirm } from '../lib/confirmDialog.svelte.js';
   import Icon from './Icon.svelte';
   import { api } from '../lib/api.js';
-  import {
-    addToast,
-    selectionState,
-    toggleSelected,
-    selectRange,
-    enterSelectionMode,
-    pruneSelection,
-  } from '../lib/state.svelte.js';
+  import { addToast, selectionState, pruneSelection } from '../lib/state.svelte.js';
   import { handleError } from '../lib/utils.js';
   import { longpress } from '../lib/longpress.js';
-  import { createCardRangeSelection } from '../lib/selectionRangeController.js';
+  import { createCardRangeSelection, selectCard } from '../lib/selectionRangeController.js';
 
   let collages = $state([]);
   let loading = $state(true);
@@ -154,20 +147,12 @@
   }
 
   function handleCardClick(e, collage) {
-    if (e.target.closest('.card-action-btn')) return;
-    // Shift+Click starts a selection even outside selection mode: the first
-    // one enters the mode and anchors, later ones extend the range.
     if (selectionState.active || e.shiftKey) {
-      if (e.shiftKey && selectionState.anchorKey != null) {
-        selectRange(
-          selectionState.anchorKey,
-          String(collage.id),
-          collages.map((c) => String(c.id))
-        );
-        return;
-      }
-      if (!selectionState.active) enterSelectionMode();
-      toggleSelected(String(collage.id));
+      selectCard(
+        String(collage.id),
+        collages.map((c) => String(c.id)),
+        e.shiftKey
+      );
       return;
     }
     openViewer(collage);
@@ -175,7 +160,7 @@
 
   const rangeSelection = createCardRangeSelection();
 
-  function handleLongPress(collage, source) {
+  function handleGestureStart(collage, source) {
     return rangeSelection.begin(String(collage.id), source);
   }
 
@@ -270,7 +255,7 @@
           data-select-key={String(collage.id)}
           class:selected
           use:longpress={{
-            onLongPress: (source) => handleLongPress(collage, source),
+            onGestureStart: (source) => handleGestureStart(collage, source),
             onRangeMove: handleRangeMove,
             onRangeEnd: handleRangeEnd,
           }}
@@ -293,11 +278,7 @@
             onkeydown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
-                if (selectionState.active) {
-                  toggleSelected(String(collage.id));
-                } else {
-                  openViewer(collage);
-                }
+                handleCardClick(e, collage);
               }
             }}
           ></div>

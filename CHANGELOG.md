@@ -1,3 +1,5 @@
+## [2.67.1](https://github.com/RouHim/turbo-pix/compare/2.67.0...2.67.1) (2026-12-09)
+
 # [2.67.0](https://github.com/RouHim/turbo-pix/compare/2.66.21...2.67.0) (2026-12-08)
 
 ### Bug Fixes

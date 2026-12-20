@@ -1,3 +1,5 @@
+## [2.67.16](https://github.com/RouHim/turbo-pix/compare/2.67.15...2.67.16) (2026-12-20)
+
 ## [2.67.15](https://github.com/RouHim/turbo-pix/compare/2.67.14...2.67.15) (2026-12-20)
 
 ## [2.67.14](https://github.com/RouHim/turbo-pix/compare/2.67.13...2.67.14) (2026-12-19)

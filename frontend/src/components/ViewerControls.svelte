@@ -170,8 +170,11 @@
        PhotoViewer.svelte reads the same one, so the bar and the media box it
        must clear stay in sync. */
     bottom: calc(var(--viewer-controls-offset) + env(safe-area-inset-bottom, 0px));
-    left: 50%;
-    transform: translateX(-50%);
+    /* Snap to whole CSS pixels: a centered odd-width bar lands on x.5 at 100%
+       scaling, shifting every icon half a pixel and smearing its vertical
+       strokes across three columns on dsf1 displays. */
+    left: round(nearest, 50%, 1px);
+    transform: translateX(round(nearest, -50%, 1px));
     background: var(--glass-bg);
     backdrop-filter: blur(16px) saturate(1.5);
     -webkit-backdrop-filter: blur(16px) saturate(1.5);
@@ -194,6 +197,14 @@
     opacity: 0;
     pointer-events: none;
     transition-duration: 0.15s;
+  }
+
+  /* Over the light-mode glass bar the standard 45% veil composites to
+     mid-grey (white icons only ~2.9:1). A deeper veil keeps them >= 4:1 and
+     also stops the solid-fallback hover from lightening the button. */
+  :global(html.light-theme) .viewer-controls {
+    --viewer-btn-bg: oklch(20% 0.01 260deg / 80%);
+    --viewer-btn-hover-bg: oklch(20% 0.01 260deg / 90%);
   }
 
   .viewer-controls-pinned {
@@ -283,6 +294,15 @@
   .zoom-btn:hover {
     background: var(--viewer-btn-hover-bg);
     transform: scale(1.1);
+  }
+
+  /* Feather icons are drawn on a 24px grid with stroke-width 2; rendered at
+     the 18px used here that yields 1.5px strokes, which antialias across two
+     pixel rows on dsf1 displays and read as blurry (text stays sharp through
+     font hinting, so only the icons look soft). 8/3 restores an effective 2px
+     stroke at 18px — integer device pixels at dsf1, 2 and 3. */
+  .zoom-btn :global(svg) {
+    stroke-width: 2.6667;
   }
 
   .zoom-btn.active {

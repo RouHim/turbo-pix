@@ -1,3 +1,9 @@
+## [2.67.20](https://github.com/RouHim/turbo-pix/compare/2.67.19...2.67.20) (2026-12-23)
+
+### Bug Fixes
+
+* **viewer:** snap action bar to whole pixels and fix light contrast ([#126](https://github.com/RouHim/turbo-pix/issues/126)) ([d7fed73](https://github.com/RouHim/turbo-pix/commit/d7fed73f9ac1f816274bf463a51ccebdcc764da2))
+
 ## [2.67.19](https://github.com/RouHim/turbo-pix/compare/2.67.18...2.67.19) (2026-12-23)
 
 ## [2.67.18](https://github.com/RouHim/turbo-pix/compare/2.67.17...2.67.18) (2026-12-22)

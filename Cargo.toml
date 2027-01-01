@@ -27,7 +27,7 @@ rawloader = "0.37"
 
 # ML model for semantic search (ONNX Runtime, see `clip.rs`)
 hf-hub = { version = "1.0", default-features = false, features = ["blocking", "rustls-tls"] }
-tokenizers = "0.23.0"
+tokenizers = "1.0.0"
 sqlite-vec = { git = "https://github.com/vlasky/sqlite-vec", rev = "606e0002934632b6cf39d06b1f9c7c3b188fa77d" } # v0.2.4-alpha, pinned: a movable tag could swap the code a build links
 zerocopy = "0.8"
 

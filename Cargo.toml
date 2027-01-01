@@ -64,7 +64,7 @@ env_logger = "0.11"
 # keeps using `malloc_trim` and does not link mimalloc's C library into every binary.
 [target.'cfg(target_env = "musl")'.dependencies]
 libmimalloc-sys = { version = "0.1", features = ["extended"] }
-mimalloc = "0.1.48"
+mimalloc = "3.0.0"
 
 [dev-dependencies]
 tempfile = "3.0"

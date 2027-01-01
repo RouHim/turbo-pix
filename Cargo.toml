@@ -63,7 +63,7 @@ env_logger = "0.11"
 # `#[cfg(target_env = "musl")]` in src/main.rs. Target-scoped so a glibc build
 # keeps using `malloc_trim` and does not link mimalloc's C library into every binary.
 [target.'cfg(target_env = "musl")'.dependencies]
-libmimalloc-sys = { version = "0.1", features = ["extended"] }
+libmimalloc-sys = { version = "3.0", features = ["extended"] }
 mimalloc = "0.1.48"
 
 [dev-dependencies]
